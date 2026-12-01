@@ -1,0 +1,51 @@
+{
+  "name": "magpie-chatbox-bulk",
+  "version": "0.1.0",
+  "description": "Chatbox AI provider plugin for magpie/OpenCode: dynamic model catalog, ledger import (license key or access token), OpenAI-compatible relay with error classification and multi-account failover.",
+  "type": "module",
+  "main": "./index.mjs",
+  "exports": "./index.mjs",
+  "files": [
+    "index.mjs",
+    "context.mjs",
+    "credentials.mjs",
+    "catalog.mjs",
+    "import.mjs",
+    "errors.mjs",
+    "relay.mjs",
+    "loader.mjs",
+    "usage.mjs",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "plugin",
+    "provider",
+    "magpie",
+    "chatbox",
+    "chatboxai",
+    "bulk-import",
+    "failover"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "magpie": {
+    "name": "Chatbox AI",
+    "icon": "https://chatboxai.app/favicon.ico",
+    "maxConcurrency": 4,
+    "options": {
+      "retryAfterSeconds": 60
+    }
+  },
+  "optionsExample": {
+    "_说明": "retryAfterSeconds：上游 429 没有带 retry-after 时的兜底冷却秒数（默认 60）。Chatbox AI 的配额端点尚未公开，usage 钩子对 404 做优雅降级，不影响 relay。"
+  }
+}

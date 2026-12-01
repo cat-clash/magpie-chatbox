@@ -1,0 +1,18 @@
+# Changelog
+
+## 0.1.0 — 2026-12-02
+
+首个版本。
+
+- provider `chatbox-bulk`：OpenAI 兼容转发（`POST /v1/chat/completions`）。
+- 动态模型目录：`GET /v1/models`（无鉴权，实测 75 个模型），10 分钟跨账号缓存 + 静态兜底。
+- `auth.import`：账本 JSONL（`cb_ledger.jsonl`）与单 key 手工导入；成功项满足宿主
+  `keptAs()` 的顶层 `key` 契约，`metadata` 保留 `kind` / `email` / `refresh_token`。
+- 凭据 kind：`license`（UUID）与 `access_token`（JWT / 不透明串），自动识别；
+  出站头集中在 `credentials.mjs` 的 `AUTH_HEADER_FORMS`，便于上游规则变化时单点替换。
+- 错误分类：`401 license_key_required` → 标记账号并换号；`429` 补齐 `retry-after`；
+  模型不可用的 401 → 404（只搁置模型）；5xx/超时按 `ERROR-CODES` 落 503/504。
+- `access_token` 过期时用 `refresh_token` 续期一次并重发；写回账号记录保持
+  `type:"api" + key + metadata` 三字段。
+- `auth.usage` 尽力而为：配额端点未知时优雅显示「未知」，不影响 relay。
+- 测试：52 条 `node --test`，全部 mock 上游，不发真实网络请求。
