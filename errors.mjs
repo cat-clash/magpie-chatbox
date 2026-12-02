@@ -62,6 +62,12 @@ export function classifyUpstream(status, text = "") {
     return { ...base, status: 403, code: CODES.licenseUpgradeRequired, signIn: "kept", message: messageOf(body, code0) }
   }
 
+  // 402：套餐/计费拒绝（额度仍可能充足）。直接结束当前请求，不重试、不冷却、
+  // 不轮换账号，也不把账号标成登录失效；上游 detail/message 原样保留供用户判断。
+  if (code0 === 402) {
+    return { ...base, status: 402, code: CODES.upstreamError, signIn: "kept", message: messageOf(body, code0) }
+  }
+
   if (code0 === 429) {
     return { ...base, status: 429, code: CODES.rateLimited, message: messageOf(body, code0) }
   }
@@ -196,6 +202,7 @@ function statusText(status) {
   const map = {
     400: "Bad Request",
     401: "Unauthorized",
+    402: "Payment Required",
     403: "Forbidden",
     404: "Not Found",
     429: "Too Many Requests",
