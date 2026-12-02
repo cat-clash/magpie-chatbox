@@ -6,7 +6,7 @@
 //   ② access token 401 时用 refresh_token 续一次并写回账号记录；
 //   ③ 把错误分类交给宿主（401 标号 / 429 休息该号 / 404 只搁置模型）。
 
-import { BASE_V1 } from "./context.mjs"
+import { GATEWAY_V1 } from "./context.mjs"
 import { KIND_ACCESS, effectiveKind, keyOf, refreshTokenOf } from "./credentials.mjs"
 import { forward, refreshAndSave } from "./relay.mjs"
 
@@ -24,12 +24,12 @@ export function loaderHook(client, options = {}) {
       refreshed: false,
     }
     return {
-      baseURL: BASE_V1,
+      baseURL: GATEWAY_V1,
       apiKey: key,
       async fetch(input, init = {}) {
         const canRefresh = state.kind === KIND_ACCESS && state.refreshToken
         const ctx = {
-          base: BASE_V1,
+          base: GATEWAY_V1,
           retryAfterSeconds: options?.retryAfterSeconds,
           ...(canRefresh
             ? {

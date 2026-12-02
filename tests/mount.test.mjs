@@ -7,7 +7,7 @@ import { clearCatalogCache } from "../catalog.mjs"
 
 const UUID = "11111111-2222-4333-8444-555555555555"
 const JWT = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0In0.sig"
-const CHAT_URL = "https://api.chatboxai.app/v1/chat/completions"
+const CHAT_URL = "https://api.chatboxai.app/gateway/openai/v1/chat/completions"
 
 test("入口只导出一个插件函数（其余都塞在 _internal）", () => {
   const fns = Object.entries(entry).filter(([, value]) => typeof value === "function").map(([name]) => name)
@@ -20,7 +20,7 @@ test("钩子齐全：config / auth(methods,loader,usage,import) / provider.model
   const hooks = await ChatboxBulkPlugin({ client: {} }, {})
   assert.equal(typeof hooks.config, "function")
   assert.equal(hooks.auth.provider, "chatbox-bulk")
-  assert.ok(Array.isArray(hooks.auth.methods) && hooks.auth.methods.length === 1)
+  assert.ok(Array.isArray(hooks.auth.methods) && hooks.auth.methods.length === 3)
   assert.equal(typeof hooks.auth.loader, "function")
   assert.equal(typeof hooks.auth.usage, "function")
   assert.equal(typeof hooks.auth.import, "function")
@@ -37,7 +37,7 @@ test("config：声明 provider chatbox-bulk，静态模型表非空，不覆盖�
   const provider = cfg.provider["chatbox-bulk"]
   assert.equal(provider.name, "Chatbox AI")
   assert.equal(provider.npm, "@ai-sdk/openai-compatible")
-  assert.equal(provider.api, "https://api.chatboxai.app/v1")
+  assert.equal(provider.api, "https://api.chatboxai.app/gateway/openai/v1")
   assert.ok(Object.keys(provider.models).length >= 9)
   assert.equal(provider.models["chatboxai-4"].name, "ChatboxAI 4")
 
@@ -55,7 +55,7 @@ test("loader：按 kind 发凭据，请求被规范到 /v1/chat/completions", as
   }
   const hooks = await ChatboxBulkPlugin({ client: { auth: { set: async () => {} } } }, { doFetch })
   const loader = await hooks.auth.loader(async () => ({ type: "api", key: UUID, metadata: { kind: "license" } }))
-  assert.equal(loader.baseURL, "https://api.chatboxai.app/v1")
+  assert.equal(loader.baseURL, "https://api.chatboxai.app/gateway/openai/v1")
   assert.equal(loader.apiKey, UUID)
 
   const body = JSON.stringify({ model: "chatboxai-4", messages: [{ role: "user", content: "hi" }] })

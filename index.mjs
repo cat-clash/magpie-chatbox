@@ -22,13 +22,14 @@
 //
 // 非官方插件：Chatbox AI 的接口随时可能变，边界见 README「已知边界」。
 
-import { BASE_V1, ICON, PROVIDER, PROVIDER_NAME, staticModels } from "./context.mjs"
+import { GATEWAY_V1, ICON, PROVIDER, PROVIDER_NAME, staticModels } from "./context.mjs"
 import { clearCatalogCache } from "./catalog.mjs"
 import { normalizeKind } from "./credentials.mjs"
 import { importHook } from "./import.mjs"
 import { loaderHook } from "./loader.mjs"
 import { modelsHook } from "./models.mjs"
 import { usageHook } from "./usage.mjs"
+import { sendEmailCode, loginByEmail, licenseDetailValid } from "./login.mjs"
 
 // host 的 shown() 只认字符串：importFrom 必须是字符串，其他语言放 importFroms。
 const IMPORT_FROM = "Chatbox accounts (cb_ledger.jsonl or keys.txt)"
@@ -47,15 +48,72 @@ function configHook() {
       cfg.provider[PROVIDER] = {
         name: PROVIDER_NAME,
         npm: "@ai-sdk/openai-compatible",
-        api: BASE_V1,
+        api: GATEWAY_V1,
         models: staticModels(),
       }
       return
     }
     provider.name ??= PROVIDER_NAME
     provider.npm ??= "@ai-sdk/openai-compatible"
-    provider.api ??= BASE_V1
+    provider.api ??= GATEWAY_V1
     provider.models ??= staticModels()
+  }
+}
+
+
+// 邮箱验证码登录：用户填邮箱 → 插件发码 → magpie 弹「验证码」输入框 → 自动登录并发现 license。
+function emailCodeMethod() {
+  return {
+    type: "api",
+    label: "邮箱验证码登录（自动导入 license）",
+    placeholder: "验证码",
+    prompts: [
+      {
+        type: "text",
+        key: "email",
+        message: "Chatbox AI 账号邮箱（验证码会发到这个邮箱）",
+      },
+    ],
+    async authorize(inputs = {}) {
+      const email = String(inputs?.email ?? "").trim()
+      if (!email) throw new Error("邮箱不能为空")
+      await sendEmailCode(email)
+      return {
+        method: "code",
+        opened: false,
+        callback: async (code) => loginByEmail(email, code),
+      }
+    },
+  }
+}
+
+// 浏览器登录：magpie 打开 chatboxai 登录页，用户在浏览器里登录（或已登录），
+// 从账号中心复制 License Key 粘贴回来。
+function browserMethod() {
+  return {
+    type: "oauth",
+    label: "浏览器登录后粘贴 License Key",
+    placeholder: "License Key（UUID）",
+    async authorize() {
+      return {
+        url: "https://chatboxai.app/zh/login",
+        opened: false,
+        method: "code",
+        callback: async (key) => {
+          const k = String(key ?? "").trim()
+          if (!k) throw new Error("License Key 不能为空")
+          const ok = await licenseDetailValid(k)
+          if (!ok) throw new Error("license_not_found: 这个 License Key 不存在或已失效")
+          return {
+            type: "success",
+            key: k,
+            access: k,
+            accountId: "license-" + k.slice(0, 8).toLowerCase(),
+            metadata: { provider: PROVIDER, kind: "license", email: "", license: k },
+          }
+        },
+      }
+    },
   }
 }
 
@@ -103,7 +161,7 @@ export const ChatboxBulkPlugin = async (input = {}, options = {}) => {
       provider: PROVIDER,
       icon: ICON,
       maxConcurrency: options?.maxConcurrency ?? 4,
-      methods: [apiMethod()],
+      methods: [apiMethod(), emailCodeMethod(), browserMethod()],
       importFrom: IMPORT_FROM,
       importFroms: IMPORT_FROMS,
       import: importHook(options),
@@ -122,7 +180,7 @@ export const ChatboxBulkPlugin = async (input = {}, options = {}) => {
 export const _internal = {
   PROVIDER,
   PROVIDER_NAME,
-  BASE_V1,
+  GATEWAY_V1,
   staticModels,
   clearCatalogCache,
 }
