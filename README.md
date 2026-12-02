@@ -3,7 +3,8 @@
 Chatbox AI 的 magpie / OpenCode 供应商插件。provider id：**`chatbox-bulk`**。
 
 - 动态模型目录：`GET https://api.chatboxai.app/v1/models`（无鉴权，实测 75 个模型），10 分钟缓存 + 静态兜底。
-- OpenAI 兼容转发：`POST https://api.chatboxai.app/v1/chat/completions`。
+- 免费 license 实测可用的 `chatboxai-3.5` 与 `glm-5.3-flash` 显示为 `… (free)`；模型 ID 不变，其他模型不提前标记。
+- OpenAI 兼容转发：`POST https://api.chatboxai.app/gateway/openai/v1/chat/completions`。
 - 批量账号：`auth.import` 支持 **账本 JSONL** 与 **单 key 手工导入**；两种凭据（license key / access token）可在 `metadata.kind` 里标明，也可以自动识别。
 - 错误分类：`401 license_key_required` → 标记该账号并换号；`429` → 补齐 `retry-after` 后休息该号；`401` 但正文说模型不可用 → 转 **404**，只搁置模型，不误杀账号。
 - `access_token` 过期时用 `refresh_token` 续期一次再重发；写回账号记录时保持 `type:"api" + key + metadata` 三字段。

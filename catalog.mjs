@@ -51,11 +51,15 @@ export function normalizeModels(payload, { known = STATIC_MODELS } = {}) {
       num(row.limit?.output) ??
       base.limit?.output ??
       DEFAULT_OUTPUT
-    const name =
+    const baseName =
       (typeof row.name === "string" && row.name.trim()) ||
       (typeof row.display_name === "string" && row.display_name.trim()) ||
       base.name ||
       id
+    const isFree = row.free === true || base.free === true
+    // 上游 /v1/models 当前不返回 free 字段；免费档实测清单由静态元数据提供。
+    // 后缀只影响 GUI 展示，id 始终保持上游原值，不改请求路由。
+    const name = isFree && !/(?:^|\s|\()free(?:\s|\)|$)/i.test(baseName) ? `${baseName} (free)` : baseName
     // 显式能力才声明；省略 = 厂商未表态，不让 magpie 用同名模型投票补（scaffold 坑 25）。
     const inputModalities = Array.isArray(row.modalities?.input)
       ? row.modalities.input.filter((m) => typeof m === "string" && m)
@@ -74,7 +78,7 @@ export function normalizeModels(payload, { known = STATIC_MODELS } = {}) {
       tool_call: toolCall,
       ...(reasoning ? { reasoning: true } : {}),
       modalities,
-      ...(row.free === true ? { free: true } : {}),
+      ...(isFree ? { free: true } : {}),
       ...(row.status === "deprecated" ? { status: "deprecated" } : {}),
     }
   }

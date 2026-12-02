@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- 免费 license 实测可调用的 `chatboxai-3.5` 与 `glm-5.3-flash` 在模型目录显示名后加 `(free)`。
+- 仅修改展示名称与 `free` 元数据，模型 ID 和转发请求保持不变。
+
 ## 0.1.0 — 2026-12-02
 
 首个版本。

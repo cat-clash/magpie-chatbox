@@ -42,11 +42,34 @@ test("normalizeModels：同 id 合并静态元数据，未知模型不猜能力"
   })
   assert.equal(models["chatboxai-4"].limit.context, 400000)
   assert.equal(models["chatboxai-4"].reasoning, true)
-  assert.equal(models["chatboxai-3.5"].name, "Override Name")
+  assert.equal(models["chatboxai-3.5"].name, "Override Name (free)")
+  assert.equal(models["chatboxai-3.5"].free, true)
   assert.equal(models["brand-new-model"].limit.context, DEFAULT_CONTEXT)
   assert.ok(!("reasoning" in models["brand-new-model"]))
   assert.ok(!("free" in models["brand-new-model"]))
 })
+
+test("normalizeModels：免费实测模型加 free 后缀，ID 与付费模型名称不变", () => {
+  const models = normalizeModels({
+    data: [
+      { id: "chatboxai-3.5" },
+      { id: "glm-5.3-flash", name: "GLM 5.3 Flash" },
+      { id: "chatboxai-4" },
+    ],
+  })
+  assert.equal(models["chatboxai-3.5"].id, "chatboxai-3.5")
+  assert.equal(models["chatboxai-3.5"].name, "ChatboxAI 3.5 (free)")
+  assert.equal(models["glm-5.3-flash"].id, "glm-5.3-flash")
+  assert.equal(models["glm-5.3-flash"].name, "GLM 5.3 Flash (free)")
+  assert.equal(models["glm-5.3-flash"].free, true)
+  assert.equal(models["chatboxai-4"].name, "ChatboxAI 4")
+  assert.ok(!("free" in models["chatboxai-4"]))
+
+  // 上游以后自己加了 free 后缀时不重复追加。
+  const upstream = normalizeModels({ data: [{ id: "chatboxai-3.5", name: "ChatboxAI 3.5 (free)" }] })
+  assert.equal(upstream["chatboxai-3.5"].name, "ChatboxAI 3.5 (free)")
+})
+
 
 test("normalizeModels：显式图片能力才声明 image（不猜）", () => {
   const models = normalizeModels({

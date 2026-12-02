@@ -47,7 +47,10 @@ const model = (name, context, output, extra = {}) => ({
 })
 
 export const STATIC_MODELS = {
-  "chatboxai-3.5": model("ChatboxAI 3.5", 200000, 32000),
+  // free:true = 免费 license 实测可调用的模型；catalog.mjs 据此在显示名后加 "(free)"。
+  // 只改 name，不改 id：magpie 仍用原模型 ID 路由与转发。
+  "chatboxai-3.5": model("ChatboxAI 3.5", 200000, 32000, { free: true }),
+  "glm-5.3-flash": model("GLM-5.3 Flash", 200000, 32000, { free: true }),
   "chatboxai-4": model("ChatboxAI 4", 400000, 64000, { reasoning: true }),
   "claude-opus-5-5": model("Claude Opus 5.5", 200000, 32000, { reasoning: true }),
   "gpt-6.2-astra": model("GPT-6.2 Astra", 400000, 64000, { reasoning: true }),
