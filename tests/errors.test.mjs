@@ -100,3 +100,20 @@ test("upstreamErrorResponse：429 自动补 retry-after；401 带 x-magpie-sign-
   const body = await res401.json()
   assert.equal(body.error.code, CODES.signInRequired)
 })
+
+test("450 license_upgrade_required：模型需升级，不摘号", () => {
+  const cls = classifyUpstream(
+    450,
+    JSON.stringify({
+      error: {
+        code: "license_upgrade_required",
+        detail: "Your license (Chatbox-AI 3.5 plan) does not support the chatboxai-4 model.",
+        status: 450,
+      },
+    }),
+  )
+  assert.equal(cls.code, "license_upgrade_required")
+  assert.equal(cls.status, 403)
+  assert.equal(cls.signIn, "kept")
+  assert.equal(cls.upstreamStatus, 450)
+})

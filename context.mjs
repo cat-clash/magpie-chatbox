@@ -14,6 +14,10 @@ export const ICON = "https://chatboxai.app/favicon.ico"
 
 export const BASE_ROOT = "https://api.chatboxai.app"
 export const BASE_V1 = `${BASE_ROOT}/v1`
+// Chatbox 自家模型真正的调用口（逆向所得）：/gateway/openai/v1，不是 /v1
+// 实测：/v1/chat/completions 带合法 license → 403 forbidden；
+//       /gateway/openai/v1/chat/completions 同凭据 → 200 出字。
+export const GATEWAY_V1 = `${BASE_ROOT}/gateway/openai/v1`
 
 // magpie 单次导入上限（host 的 IMPORT_MOST 也是 100）。
 export const MAX_IMPORT = 100

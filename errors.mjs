@@ -20,6 +20,7 @@ export const CODES = Object.freeze({
   upstreamTimeout: "upstream_timeout",
   upstreamError: "upstream_error",
   internalError: "internal_error",
+  licenseUpgradeRequired: "license_upgrade_required",
 })
 
 export const DEFAULT_RETRY_AFTER = 60
@@ -53,6 +54,12 @@ export function classifyUpstream(status, text = "") {
       return { ...base, status: 401, code, signIn: "expired", message: messageOf(body, code0) }
     }
     return { ...base, status: 403, code: CODES.invalidRequest, signIn: "kept", message: messageOf(body, code0) }
+  }
+
+  // 450：license 套餐不支持该模型（实测 chatboxai-4 在 free/3.5 套餐下返回 450）。
+  // 语义是「这个模型要升级」，不是账号坏了 —— signIn: kept，不摘号。
+  if (code0 === 450) {
+    return { ...base, status: 403, code: CODES.licenseUpgradeRequired, signIn: "kept", message: messageOf(body, code0) }
   }
 
   if (code0 === 429) {

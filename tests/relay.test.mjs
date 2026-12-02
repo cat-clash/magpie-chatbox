@@ -7,7 +7,7 @@ import { buildRequest, canonicalChatURL, forward, refreshAndSave } from "../rela
 
 const UUID = "11111111-2222-4333-8444-555555555555"
 const JWT = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJ0ZXN0In0.sig"
-const CHAT_URL = "https://api.chatboxai.app/v1/chat/completions"
+const CHAT_URL = "https://api.chatboxai.app/gateway/openai/v1/chat/completions"
 
 const chatInit = () => ({
   method: "POST",
@@ -23,11 +23,11 @@ test("canonicalChatURL：/chat/completions 收敛到 /v1/chat/completions，别�
   assert.equal(canonicalChatURL(CHAT_URL), CHAT_URL)
   assert.equal(
     canonicalChatURL("https://api.chatboxai.app/chat/completions"),
-    "https://api.chatboxai.app/v1/chat/completions",
+    "https://api.chatboxai.app/gateway/openai/v1/chat/completions",
   )
   assert.equal(
     canonicalChatURL("https://api.chatboxai.app/v1/v1/chat/completions?x=1"),
-    "https://api.chatboxai.app/v1/chat/completions?x=1",
+    "https://api.chatboxai.app/gateway/openai/v1/chat/completions?x=1",
   )
   assert.equal(canonicalChatURL("https://api.chatboxai.app/v1/responses"), "https://api.chatboxai.app/v1/responses")
 })

@@ -7,7 +7,7 @@
 //     模型问题、access token 过期时用 refresh_token 续一次再重发。
 //   · 永远不读 2xx 的正文（流式会被读干），只在错误状态上消费 body 再重建 Response。
 
-import { BASE_ROOT, BASE_V1 } from "./context.mjs"
+import { BASE_ROOT, BASE_V1, GATEWAY_V1 } from "./context.mjs"
 import {
   KIND_ACCESS,
   authHeaders,
@@ -30,7 +30,7 @@ export function requestURL(input) {
 
 // canonicalChatURL 把任何 /chat/completions 收敛到上游的规范地址，
 // 避免 base 与路径各带一次 /v1 拼出 /v1/v1/chat/completions。
-export function canonicalChatURL(raw, base = BASE_V1) {
+export function canonicalChatURL(raw, base = GATEWAY_V1) {
   const s = String(raw ?? "")
   try {
     const u = new URL(s)
@@ -56,7 +56,7 @@ function wantsStream(body) {
 
 // buildRequest 用**当前凭据**重建出站请求：去掉网关放进来的 authorization，
 // 换成按 kind 选择的头；body 原样透传。
-export function buildRequest(input, init = {}, { key, kind, base = BASE_V1 } = {}) {
+export function buildRequest(input, init = {}, { key, kind, base = GATEWAY_V1 } = {}) {
   const headers = new Headers(init?.headers ?? {})
   headers.delete("authorization")
   for (const [name, value] of Object.entries(authHeaders(kind, key))) headers.set(name, value)
@@ -86,7 +86,7 @@ function isAbort(err) {
 //   state: { key, kind, refreshToken?, refreshed? }
 //   ctx:   { refresh?, retryAfterSeconds?, base? }
 export async function forward(doFetch, input, init, state, ctx = {}) {
-  const base = ctx.base ?? BASE_V1
+  const base = ctx.base ?? GATEWAY_V1
   let request = buildRequest(input, init, { key: state.key, kind: state.kind, base })
   let res
   try {
