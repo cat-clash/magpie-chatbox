@@ -20,7 +20,7 @@ test("钩子齐全：config / auth(methods,loader,usage,import) / provider.model
   const hooks = await ChatboxBulkPlugin({ client: {} }, {})
   assert.equal(typeof hooks.config, "function")
   assert.equal(hooks.auth.provider, "chatbox-bulk")
-  assert.ok(Array.isArray(hooks.auth.methods) && hooks.auth.methods.length === 3)
+  assert.ok(Array.isArray(hooks.auth.methods) && hooks.auth.methods.length === 4)
   assert.equal(typeof hooks.auth.loader, "function")
   assert.equal(typeof hooks.auth.usage, "function")
   assert.equal(typeof hooks.auth.import, "function")

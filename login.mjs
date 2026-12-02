@@ -77,6 +77,20 @@ export async function discoverLicense(accessToken) {
   return hit?.key
 }
 
+/** ③b 校验一个 access_token 还能不能用（list_by_user 200 即为真）。
+ *  用途：浏览器登录时从 localStorage / cookie 里翻到的 token 必须先验一次，
+ *  否则可能把别的站点残留的串当成本账号会话导进去。 */
+export async function verifyAccessToken(accessToken) {
+  const token = String(accessToken ?? "").trim()
+  if (!token) return false
+  try {
+    await api("/api/license/list_by_user", { headers: { Authorization: `Bearer ${token}` } })
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** ④ 校验一个 license key 是否真实存在（detail 用裸 Authorization）。 */
 export async function licenseDetailValid(licenseKey) {
   const key = String(licenseKey ?? "").trim()

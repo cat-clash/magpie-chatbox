@@ -185,7 +185,8 @@ test("auth.import 钩子：顶层 key 契约 + 100 条截断 + 坏行报 failed"
 
 test("手工登录 authorize 只决定 kind，key 由宿主保存", async () => {
   const hooks = await ChatboxBulkPlugin({}, {})
-  const method = hooks.auth.methods[0]
+  // 浏览器登录现在排第一，不能再用下标取；按 label 找"粘贴 license / access token"那条
+  const method = hooks.auth.methods.find((m) => /license \/ access token/i.test(m.label ?? ""))
   assert.equal(method.type, "api")
   assert.ok(Array.isArray(method.prompts) && method.prompts.length > 0)
   const auto = await method.authorize({ kind: "auto" })

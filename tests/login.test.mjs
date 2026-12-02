@@ -116,10 +116,13 @@ test("loginByEmail：账号没有 license → key=access_token，kind=access_tok
   assert.equal(entry.metadata.kind, "access_token")
 })
 
-test("插件入口：三种登录方式都存在且形状正确", async () => {
+test("插件入口：四种登录方式都存在且形状正确", async () => {
+  // 邮箱验证码方式 authorize 会真的发码，这里必须 mock fetch
+  mockApi((url) => okJson({ data: { result: "sent" } }))
+
   const hooks = await ChatboxBulkPlugin({}, {})
   const methods = hooks.auth.methods
-  assert.equal(methods.length, 3)
+  assert.equal(methods.length, 4)
   const labels = methods.map((m) => m.label)
   assert.ok(labels.some((l) => /license \/ access token/i.test(l)))
   assert.ok(labels.some((l) => l.includes("邮箱验证码登录")))
@@ -133,10 +136,19 @@ test("插件入口：三种登录方式都存在且形状正确", async () => {
   assert.equal(out.opened, false)
   assert.equal(typeof out.callback, "function")
 
-  const browserMethod = methods.find((m) => m.label.includes("浏览器登录"))
+  // 自控浏览器那条：opened=true（插件自己开窗口），method=auto，callback 里等登录
+  const browserMethod = methods.find((m) => /浏览器登录（自动识别）/.test(m.label))
+  assert.ok(browserMethod, "应有「浏览器登录（自动识别）」方式")
   const bout = await browserMethod.authorize()
-  assert.equal(bout.url, "https://chatboxai.app/zh/login")
-  assert.equal(bout.opened, false)
-  assert.equal(bout.method, "code")
+  assert.equal(bout.opened, true)
+  assert.equal(bout.method, "auto")
   assert.equal(typeof bout.callback, "function")
+
+  // 旧的「粘贴 License Key」方式仍在
+  const pasteMethod = methods.find((m) => /粘贴 License Key/.test(m.label))
+  assert.ok(pasteMethod, "应保留粘贴 License Key 方式")
+  const pout = await pasteMethod.authorize()
+  assert.equal(pout.url, "https://chatboxai.app/zh/login")
+  assert.equal(pout.opened, false)
+  assert.equal(pout.method, "code")
 })

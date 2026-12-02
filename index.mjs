@@ -3,7 +3,8 @@
 // 这个文件只做**装配**：钩子实现在各模块里。改哪一块就去看哪个文件。
 //
 //   ① config          configHook()         声明 provider chatbox-bulk + 静态模型表
-//   ② auth.methods    手工登录              license / access token，种类可自动识别
+//   ② auth.methods    登录                  浏览器登录（自动识别）/ 邮箱验证码 / 粘贴凭据
+//   ②' browser-login.mjs                   自控浏览器（CDP + fetch 拦截 + 存储轮询）
 //   ③ auth.import     import.mjs           账本 JSONL / 单 key 批量导入（顶层 key 契约）
 //   ④ auth.loader     loader.mjs           按 kind 发凭据；401 续期一次；错误分类
 //   ⑤ auth.usage      usage.mjs            尽力而为；上游未公开配额端点 → 显示「未知」
@@ -23,6 +24,7 @@
 // 非官方插件：Chatbox AI 的接口随时可能变，边界见 README「已知边界」。
 
 import { GATEWAY_V1, ICON, PROVIDER, PROVIDER_NAME, staticModels } from "./context.mjs"
+import { browserLoginMethod } from "./browser-method.mjs"
 import { clearCatalogCache } from "./catalog.mjs"
 import { normalizeKind } from "./credentials.mjs"
 import { importHook } from "./import.mjs"
@@ -89,6 +91,8 @@ function emailCodeMethod() {
 
 // 浏览器登录：magpie 打开 chatboxai 登录页，用户在浏览器里登录（或已登录），
 // 从账号中心复制 License Key 粘贴回来。
+// ⚠ 这条读的是**系统浏览器**，插件拿不到它的会话 —— 只是「粘贴 License」的壳。
+//   真正的自动识别见 browser-method.mjs 的 browserLoginMethod（插件自己控浏览器）。
 function browserMethod() {
   return {
     type: "oauth",
@@ -161,7 +165,8 @@ export const ChatboxBulkPlugin = async (input = {}, options = {}) => {
       provider: PROVIDER,
       icon: ICON,
       maxConcurrency: options?.maxConcurrency ?? 4,
-      methods: [apiMethod(), emailCodeMethod(), browserMethod()],
+      // 顺序即 GUI 里的顺序：自动识别放第一（用户要的入口），粘贴与验证码留作兜底。
+      methods: [browserLoginMethod(options?.browserLogin), emailCodeMethod(), browserMethod(), apiMethod()],
       importFrom: IMPORT_FROM,
       importFroms: IMPORT_FROMS,
       import: importHook(options),
