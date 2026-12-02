@@ -6,7 +6,7 @@ Chatbox AI 的 magpie / OpenCode 供应商插件。provider id：**`chatbox-bulk
 - 免费 license 实测可用的 `chatboxai-3.5` 与 `glm-5.3-flash` 显示为 `… (free)`；模型 ID 不变，其他模型不提前标记。
 - OpenAI 兼容转发：`POST https://api.chatboxai.app/gateway/openai/v1/chat/completions`。
 - 批量账号：`auth.import` 支持 **账本 JSONL** 与 **单 key 手工导入**；两种凭据（license key / access token）可在 `metadata.kind` 里标明，也可以自动识别。
-- 错误分类：`401 license_key_required` → 标记该账号并换号；`429` → 补齐 `retry-after` 后休息该号；`401` 但正文说模型不可用 → 转 **404**，只搁置模型，不误杀账号。
+- 错误分类：`402` 直接跳过当前请求，不重试、不冷却、不停用账号；`401 license_key_required` → 标记该账号并换号；`429` → 补齐 `retry-after` 后休息该号；`401` 但正文说模型不可用 → 转 **404**，只搁置模型，不误杀账号。
 - `access_token` 过期时用 `refresh_token` 续期一次再重发；写回账号记录时保持 `type:"api" + key + metadata` 三字段。
 - `usage` 尽力而为：Chatbox AI 的配额端点尚未公开，404 / 非 JSON 一律显示「未知」，不影响 relay。
 

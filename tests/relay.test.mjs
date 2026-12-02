@@ -78,6 +78,24 @@ test("forward：429 无 retry-after → 兜底 60 秒；有则保留", async () 
   assert.equal(res2.headers.get("retry-after"), "12")
 })
 
+test("forward：402 只请求一次并直接跳过，不重试、不冷却、不摘账号", async () => {
+  let calls = 0
+  const body = JSON.stringify({ error: { code: "payment_required", message: "This model requires a paid license" } })
+  const doFetch = async () => {
+    calls++
+    return new Response(body, { status: 402, headers: { "content-type": "application/json" } })
+  }
+  const res = await forward(doFetch, CHAT_URL, chatInit(), { key: UUID, kind: "license" }, {})
+  assert.equal(calls, 1)
+  assert.equal(res.status, 402)
+  assert.equal(res.headers.get("retry-after"), null)
+  assert.equal(res.headers.get("x-magpie-sign-in"), "kept")
+  const parsed = await res.json()
+  assert.equal(parsed.error.code, CODES.upstreamError)
+  assert.equal(parsed.error.status, 402)
+  assert.equal(parsed.error.upstream_code, "payment_required")
+})
+
 test("forward：access_token 401 → 续期一次并重发（state 与出站头都换新）", async () => {
   const calls = []
   let n = 0

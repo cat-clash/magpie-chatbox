@@ -1,6 +1,6 @@
 {
   "name": "magpie-chatbox-bulk",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Chatbox AI provider plugin for magpie/OpenCode: dynamic model catalog, ledger import (license key or access token), OpenAI-compatible relay with error classification and multi-account failover.",
   "type": "module",
   "main": "./index.mjs",

@@ -39,6 +39,18 @@ test("403 email_domain_not_allowed → 403 + kept（不当登录失效）", () =
   assert.equal(cls.signIn, "kept")
 })
 
+test("402 套餐/计费拒绝：直接透出，账号保持可用", () => {
+  const cls = classifyUpstream(
+    402,
+    JSON.stringify({ error: { code: "payment_required", detail: "This model is not included in the current license" } }),
+  )
+  assert.equal(cls.status, 402)
+  assert.equal(cls.code, CODES.upstreamError)
+  assert.equal(cls.signIn, "kept")
+  assert.equal(cls.upstreamStatus, 402)
+})
+
+
 test("429 → rate_limited；retry-after / x-ratelimit-reset 都能读，缺省另有兜底", () => {
   const cls = classifyUpstream(429, JSON.stringify({ error: { message: "Too many requests" } }))
   assert.equal(cls.status, 429)
