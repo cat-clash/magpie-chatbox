@@ -242,3 +242,26 @@ npm test
 - Chatbox AI 的许可证校验 / 配额端点没有公开文档；`license_key_required` 之外的 401 文案可能变化，分类器按「模型不可用 → 404，其余登录问题 → 401」的保守顺序处理。
 - `access_token` 的刷新端点与返回形状来自调研，尚未在真实账号上闭环；失败时退回宿主换号。
 - 上游若对 UA / 客户端指纹有硬校验，需要在 `relay.mjs` 统一补（目前不伪造 UA，避免与真实客户端行为冲突）。
+
+---
+
+## 用量 / 配额（真实上游接口，2026-12-02 逆向）
+
+官方 app bundle 里扒出、并实测确认的三条契约：
+
+| 端点 | 鉴权 | 说明 |
+|---|---|---|
+| `GET /api/license/detail/realtime` | `Authorization: <license_key>`（**裸值，不加 Bearer**） | 返回配额明细：`plan / status / remaining_quota_35 / remaining_quota_4 / remaining_quota_unified / unified_token_usage / unified_token_limit / image_used_count / image_total_quota / expansion_pack_* / unified_token_usage_details[] / token_expire_time` |
+| `GET /api/license/detail/all_status` | 同上 | 全量状态（含已过期 license） |
+| `GET /api/license/list_by_user` | `Authorization: Bearer <access_token>` | 列出该账号的 license（**只有 access_token 时靠它自动发现 license key**） |
+
+`auth.usage` 的行为：
+
+1. kind=`license` → 直接查 `detail/realtime`；
+2. kind=`access_token` → 先 `list_by_user` 找 license key，再查 `detail/realtime`；
+3. 找不到 license（`list_by_user` 返回 `[]`，即账号未领套餐）→ 显示「未知（该账号未绑定 license）」，不影响 relay；
+4. 有 `used + limit` 的窗口才参与智能路由；只有 `remaining` 的写 `display` 并标 `aside`（不路由）；
+5. 任何 4xx/5xx/坏 JSON/超时 → 降级成 text-only「未知」。
+
+> 备注：`claim_pro_trial` 与 `claim-free-agent-mode-reward` 都需要**已有 license key**，不能凭空生成 license；
+> 免费 license 仍须经手机短信（`/license/start_free` → `/license/create_free_license`）。
